@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClassBridge — Classroom Portal</title>
+  <style>
+    :root {
+      --ink: #182230;
+      --muted: #667085;
+      --line: #e4e7ec;
+      --paper: #ffffff;
+      --canvas: #f5f7fb;
+      --blue: #3157d5;
+      --blue-dark: #2444b4;
+      --green: #137a52;
+      --red: #b42318;
+      --amber: #9a6700;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 16px 24px; background: var(--paper); border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 19px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+      background: var(--blue); color: white;
+    }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); max-width: 1440px; margin: auto; }
+    aside { padding: 22px 14px; }
+    main { padding: 28px; min-width: 0; }
+    .role-label { padding: 0 10px 12px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    nav { display: grid; gap: 5px; }
+    .nav-btn {
+      border: 0; border-radius: 9px; background: transparent; color: #475467;
+      text-align: left; padding: 11px 12px;
+    }
+    .nav-btn:hover, .nav-btn.active { background: #e9efff; color: var(--blue-dark); font-weight: 650; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 13px;
+      padding: 18px; box-shadow: 0 1px 2px #1018280a;
+    }
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    h1 { margin: 0 0 5px; font-size: clamp(23px, 3vw, 30px); letter-spacing: -.03em; }
+    h2 { margin: 0 0 14px; font-size: 17px; }
+    p { line-height: 1.55; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .grid { display: grid; gap: 16px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { font-size: 27px; font-weight: 750; margin-top: 8px; }
+    .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .btn {
+      border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink);
+      padding: 9px 12px; font-weight: 600;
+    }
+    .btn:hover { background: #f8f9fc; }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: white; }
+    .btn.primary:hover { background: var(--blue-dark); }
+    .btn.danger { color: var(--red); }
+    .btn.small-btn { padding: 6px 9px; font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 13px; font-weight: 650; }
+    input, select, textarea {
+      width: 100%; border: 1px solid #d0d5dd; border-radius: 8px; padding: 10px 11px;
+      background: white; color: var(--ink);
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 3px solid #3157d522; border-color: var(--blue); }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 560px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; font-weight: 700; }
+    td { font-size: 14px; }
+    tr:last-child td { border-bottom: 0; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; background: #f2f4f7; }
+    .badge.present, .badge.published { color: var(--green); background: #e8f6ef; }
+    .badge.absent, .badge.overdue { color: var(--red); background: #fef0ee; }
+    .badge.late, .badge.pending { color: var(--amber); background: #fff6df; }
+    .notice { border-left: 3px solid var(--blue); padding: 10px 12px; background: #f4f7ff; border-radius: 4px 8px 8px 4px; margin: 10px 0; }
+    .stack { display: grid; gap: 12px; }
+    .item { border: 1px solid var(--line); border-radius: 10px; padding: 13px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .item h3 { margin: 0 0 5px; font-size: 15px; }
+    .empty { padding: 18px 4px; color: var(--muted); }
+    .hidden { display: none !important; }
+    footer { max-width: 1440px; margin: 0 auto; padding: 0 28px 22px; color: var(--muted); font-size: 12px; }
+    #toast { position: fixed; right: 18px; bottom: 18px; background: #182230; color: white; padding: 12px 16px; border-radius: 9px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { padding: 10px 16px 0; }
+      nav { display: flex; overflow-x: auto; }
+      .nav-btn { white-space: nowrap; }
+      .role-label { padding: 4px 10px 8px; }
+      main { padding: 20px 16px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      header { padding: 12px 14px; }
+      .brand { font-size: 16px; }
+      .two-col, .three-col, .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .page-head { display: block; }
+      .page-head .actions { margin-top: 12px; }
+      footer { padding: 0 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><span class="brand-mark">C</span> ClassBridge</div>
+    <div class="header-actions">
+      <label class="small muted" for="roleSelect">Portal</label>
+      <select id="roleSelect" aria-label="Choose portal" style="width:auto">
+        <option value="teacher">Teacher</option>
+        <option value="student">Student</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="role-label" id="navRole">Teacher portal</div>
+      <nav id="nav"></nav>
+    </aside>
+    <main id="content" aria-live="polite"></main>
+  </div>
+  <footer>ClassBridge demo prototype · This browser stores demo data locally. Do not use real student information in this demo.</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const KEY = "classbridge-demo-v1";
+  const today = new Date().toISOString().slice(0, 10);
+  const demo = {
+    students: [
+      { id: "s1", name: "Ava Patel", email: "ava@example.test", phone: "15551234567" },
+      { id: "s2", name: "Noah Kim", email: "noah@example.test", phone: "15557654321" },
+      { id: "s3", name: "Mia Garcia", email: "mia@example.test", phone: "" }
+    ],
+    attendance: [
+      { id: "a1", studentId: "s1", date: today, status: "Present" },
+      { id: "a2", studentId: "s2", date: today, status: "Late" },
+      { id: "a3", studentId: "s3", date: today, status: "Present" }
+    ],
+    assignments: [
+      { id: "w1", title: "Fractions practice", subject: "Mathematics", due: today, description: "Complete questions 1–10.", max: 20 }
+    ],
+    grades: [
+      { id: "g1", studentId: "s1", assignmentId: "w1", score: 18, feedback: "Good work. Check question 7." },
+      { id: "g2", studentId: "s2", assignmentId: "w1", score: 15, feedback: "Review equivalent fractions." }
+    ],
+    announcements: [
+      { id: "n1", title: "Welcome to ClassBridge", body: "Your class updates and learning progress will appear here.", date: today }
+    ],
+    feedback: [
+      { id: "f1", studentId: "s1", month: today.slice(0, 7), strengths: "Consistent participation", improve: "Show working in maths", next: "Practice explaining each step" }
+    ]
+  };
+
+  let db;
+  try {
+    db = JSON.parse(localStorage.getItem(KEY)) || demo;
+  } catch {
+    db = demo;
+  }
+  if (!db.students) db = demo;
+
+  let role = "teacher";
+  let page = "dashboard";
+  let toastTimer;
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (value = "") => String(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  const studentName = id => db.students.find(s => s.id === id)?.name || "Unknown student";
+  const assignment = id => db.assignments.find(a => a.id === id);
+  const dateLabel = date => date ? new Date(date + "T12:00:00").toLocaleDateString() : "—";
+  const id = prefix => prefix + Math.random().toString(36).slice(2, 9);
+  const showToast = message => {
+    const toast = $("#toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+  };
+
+  function setPage(next) {
+    page = next;
+    render();
+  }
+
+  function renderNav() {
+    const items = role === "teacher"
+      ? [["dashboard", "Overview"], ["attendance", "Attendance"], ["assignments", "Assignments & grades"], ["feedback", "Monthly feedback"], ["announcements", "Announcements"], ["students", "Students"]]
+      : [["dashboard", "My overview"], ["attendance", "My attendance"], ["assignments", "My assignments"], ["feedback", "My feedback"], ["announcements", "Announcements"]];
+    $("#navRole").textContent = role === "teacher" ? "Teacher portal" : "Student portal";
+    $("#nav").innerHTML = items.map(([key, label]) =>
+      `<button class="nav-btn ${page === key ? "active" : ""}" data-page="${key}">${label}</button>`
+    ).join("");
+  }
+
+  function pageHead(title, subtitle, actions = "") {
+    return `<div class="page-head"><div><h1>${title}</h1><div class="muted">${subtitle}</div></div><div class="actions">${actions}</div></div>`;
+  }
+
+  function teacherDashboard() {
+    const present = db.attendance.filter(a => a.date === today && a.status === "Present").length;
+    const graded = db.grades.length;
+    return `${pageHead("Teacher overview", `Welcome back · ${dateLabel(today)}`)}
+      <div class="grid stats">
+        <div class="card"><div class="stat-label">Students</div><div class="stat-value">${db.students.length}</div></div>
+        <div class="card"><div class="stat-label">Present today</div><div class="stat-value">${present}</div></div>
+        <div class="card"><div class="stat-label">Assignments</div><div class="stat-value">${db.assignments.length}</div></div>
+        <div class="card"><div class="stat-label">Grades recorded</div><div class="stat-value">${graded}</div></div>
+      </div>
+      <div class="grid two-col">
+        <section class="card"><h2>Quick actions</h2><div class="actions">
+          <button class="btn primary" data-page="attendance">Take attendance</button>
+          <button class="btn" data-page="assignments">Create assignment</button>
+          <button class="btn" data-page="feedback">Write monthly feedback</button>
+          <button class="btn" data-page="announcements">Post announcement</button>
+        </div></section>
+        <section class="card"><h2>Latest announcements</h2>${announcementList(3)}</section>
+      </div>`;
+  }
+
+  function studentDashboard() {
+    const student = db.students[0];
+    const myAttendance = db.attendance.filter(a => a.studentId === student.id);
+    const presentCount = myAttendance.filter(a => a.status === "Present").length;
+    const myGrades = db.grades.filter(g => g.studentId === student.id);
+    const average = myGrades.length
+      ? Math.round(myGrades.reduce((sum, g) => sum + Number(g.score || 0), 0) / myGrades.length)
+      : "—";
+    return `${pageHead(`Hello, ${esc(student.name)}`, "Here’s your learning snapshot.")}
+      <div class="notice small">Demo student account: <strong>${esc(student.name)}</strong>. This prototype uses the first student in the sample roster.</div>
+      <div class="grid stats">
+        <div class="card"><div class="stat-label">Attendance records</div><div class="stat-value">${myAttendance.length}</div></div>
+        <div class="card"><div class="stat-label">Present</div><div class="stat-value">${presentCount}</div></div>
+        <div class="card"><div class="stat-label">Grades</div><div class="stat-value">${myGrades.length}</div></div>
+        <div class="card"><div class="stat-label">Average score</div><div class="stat-value">${average}${average === "—" ? "" : "%"}</div></div>
+      </div>
+      <div class="grid two-col">
+        <section class="card"><h2>Upcoming assignments</h2>${assignmentList(true, student.id)}</section>
+        <section class="card"><h2>Latest announcements</h2>${announcementList(3)}</section>
+      </div>`;
+  }
+
+  function attendancePage() {
+    if (role === "student") {
+      const s = db.students[0];
+      const rows = db.attendance.filter(a => a.studentId === s.id).sort((a,b) => b.date.localeCompare(a.date));
+      return `${pageHead("My attendance", "Your recorded attendance history.")}
+        <section class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>
+        ${rows.length ? rows.map(a => `<tr><td>${dateLabel(a.date)}</td><td>${statusBadge(a.status)}</td></tr>`).join("") : `<tr><td colspan="2" class="empty">No attendance records yet.</td></tr>`}
+        </tbody></table></div></section>`;
+    }
+    return `${pageHead("Attendance", "Record attendance for your class.")}
+      <section class="card">
+        <div class="form-grid" style="margin-bottom:16px">
+          <div class="field"><label for="attendanceDate">Class date</label><input id="attendanceDate" type="date" value="${today}"></div>
+          <div class="field"><label for="attendanceStudent">Student</label><select id="attendanceStudent">${studentOptions()}</select></div>
+          <div class="field"><label for="attendanceStatus">Status</label><select id="attendanceStatus"><option>Present</option><option>Absent</option><option>Late</option></select></div>
+          <div class="field" style="align-self:end"><button class="btn primary" id="saveAttendance">Save attendance</button></div>
+        </div>
+        <h2>Recent records</h2>${attendanceTable()}
+      </section>`;
+  }
+
+  function assignmentsPage() {
+    if (role === "student") return `${pageHead("My assignments", "Assignments and any grades or feedback recorded for you.")}
+      <section class="card">${assignmentList(false, db.students[0].id)}</section>`;
+    return `${pageHead("Assignments & grades", "Create work and record student scores.")}
+      <div class="grid two-col">
+        <section class="card"><h2>Create assignment</h2>
+          <form id="assignmentForm" class="form-grid">
+            <div class="field full"><label for="aTitle">Title</label><input id="aTitle" required maxlength="100" placeholder="e.g. Chapter 3 review"></div>
+            <div class="field"><label for="aSubject">Subject</label><input id="aSubject" required maxlength="60" placeholder="Mathematics"></div>
+            <div class="field"><label for="aDue">Due date</label><input id="aDue" type="date" required value="${today}"></div>
+            <div class="field"><label for="aMax">Maximum score</label><input id="aMax" type="number" min="1" max="1000" value="100" required></div>
+            <div class="field full"><label for="aDescription">Instructions</label><textarea id="aDescription" maxlength="1000" placeholder="Add assignment instructions"></textarea></div>
+            <div class="field full"><button class="btn primary">Create assignment</button></div>
+          </form>
+        </section>
+        <section class="card"><h2>Record a grade</h2>
+          <form id="gradeForm" class="form-grid">
+            <div class="field full"><label for="gStudent">Student</label><select id="gStudent">${studentOptions()}</select></div>
+            <div class="field full"><label for="gAssignment">Assignment</label><select id="gAssignment">${assignmentOptions()}</select></div>
+            <div class="field"><label for="gScore">Score</label><input id="gScore" type="number" min="0" required></div>
+            <div class="field full"><label for="gFeedback">Feedback</label><textarea id="gFeedback" maxlength="1000" placeholder="Optional private feedback"></textarea></div>
+            <div class="field full"><button class="btn primary">Save grade</button></div>
+          </form>
+        </section>
+      </div>
+      <section class="card" style="margin-top:16px"><h2>Assignments and grades</h2>${teacherAssignmentsTable()}</section>`;
+  }
+
+  function feedbackPage() {
+    if (role === "student") {
+      const s = db.students[0];
+      const rows = db.feedback.filter(f => f.studentId === s.id).sort((a,b) => b.month.localeCompare(a.month));
+      return `${pageHead("My monthly feedback", "Private progress notes shared with you.")}
+        <section class="card">${rows.length ? `<div class="stack">${rows.map(f => `<article class="item">
+          <div class="item-top"><h3>${esc(f.month)}</h3><span class="badge published">Published</span></div>
+          <p><strong>Strengths:</strong> ${esc(f.strengths)}</p><p><strong>To improve:</strong> ${esc(f.improve)}</p><p><strong>Next steps:</strong> ${esc(f.next)}</p>
+        </article>`).join("")}</div>` : `<div class="empty">No monthly feedback has been shared yet.</div>`}</section>`;
+    }
+    return `${pageHead("Monthly feedback", "Write and publish a student progress update.")}
+      <div class="grid two-col">
+        <section class="card"><h2>New feedback</h2>
+          <form id="feedbackForm" class="form-grid">
+            <div class="field"><label for="fStudent">Student</label><select id="fStudent">${studentOptions()}</select></div>
+            <div class="field"><label for="fMonth">Month</label><input id="fMonth" type="month" value="${today.slice(0,7)}" required></div>
+            <div class="field full"><label for="fStrengths">Strengths</label><textarea id="fStrengths" required maxlength="800"></textarea></div>
+            <div class="field full"><label for="fImprove">Area to improve</label><textarea id="fImprove" required maxlength="800"></textarea></div>
+            <div class="field full"><label for="fNext">Suggested next steps</label><textarea id="fNext" required maxlength="800"></textarea></div>
+            <div class="field full"><button class="btn primary">Publish feedback</button></div>
+          </form>
+        </section>
+        <section class="card"><h2>Recent feedback</h2>${feedbackList()}</section>
+      </div>`;
+  }
+
+  function announcementsPage() {
+    return `${pageHead("Announcements", role === "teacher" ? "Share updates with your class." : "Updates from your teacher.")}
+      ${role === "teacher" ? `<section class="card" style="margin-bottom:16px"><h2>Post announcement</h2>
+        <form id="announcementForm" class="form-grid">
+          <div class="field"><label for="nTitle">Title</label><input id="nTitle" required maxlength="100"></div>
+          <div class="field"><label for="nDate">Date</label><input id="nDate" type="date" value="${today}" required></div>
+          <div class="field full"><label for="nBody">Message</label><textarea id="nBody" required maxlength="1500"></textarea></div>
+          <div class="field full"><button class="btn primary">Post announcement</button></div>
+        </form>
+      </section>` : ""}
+      <section class="card"><h2>Class updates</h2>${announcementList()}</section>`;
+  }
+
+  function studentsPage() {
+    return `${pageHead("Students", "Manage the demo class roster.", `<button class="btn primary" id="addStudentBtn">Add student</button>`)}
+      <section class="card"><div class="table-wrap"><table><thead><tr><th>Student</th><th>Email</th><th>Phone</th><th>Contact</th></tr></thead><tbody>
+      ${db.students.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.email || "—")}</td><td>${esc(s.phone || "—")}</td><td>${s.phone ? `<a class="btn small-btn" target="_blank" rel="noopener" href="${whatsAppUrl(s.phone, `Hello ${s.name}, there is a new update in ClassBridge.`)}">WhatsApp</a>` : "—"}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+  }
+
+  function statusBadge(status) {
+    const cls = status.toLowerCase();
+    return `<span class="badge ${esc(cls)}">${esc(status)}</span>`;
+  }
+  function studentOptions() {
+    return db.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  }
+  function assignmentOptions() {
+    return db.assignments.length
+      ? db.assignments.map(a => `<option value="${esc(a.id)}">${esc(a.title)} (max ${Number(a.max)})</option>`).join("")
+      : `<option value="">Create an assignment first</option>`;
+  }
+  function attendanceTable() {
+    const rows = [...db.attendance].sort((a,b) => b.date.localeCompare(a.date));
+    return `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rows.length ? rows.map(a => `<tr><td>${dateLabel(a.date)}</td><td>${esc(studentName(a.studentId))}</td><td>${statusBadge(a.status)}</td><td><button class="btn small-btn danger" data-delete="attendance" data-id="${esc(a.id)}">Remove</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty">No attendance records yet.</td></tr>`}
+      </tbody></table></div>`;
+  }
+  function teacherAssignmentsTable() {
+    if (!db.assignments.length) return `<div class="empty">No assignments yet.</div>`;
+    return `<div class="stack">${db.assignments.map(a => {
+      const grades = db.grades.filter(g => g.assignmentId === a.id);
+      return `<article class="item"><div class="item-top"><div><h3>${esc(a.title)}</h3><div class="muted small">${esc(a.subject)} · Due ${dateLabel(a.due)} · Max ${Number(a.max)}</div></div>
+        <button class="btn small-btn danger" data-delete="assignment" data-id="${esc(a.id)}">Delete</button></div>
+        <p class="small">${esc(a.description || "No instructions provided.")}</p>
+        <div class="small"><strong>Grades:</strong> ${grades.length ? grades.map(g => `${esc(studentName(g.studentId))}: ${Number(g.score)}/${Number(a.max)}`).join(" · ") : "No grades recorded yet."}</div>
+      </article>`;
+    }).join("")}</div>`;
+  }
+  function assignmentList(upcomingOnly, studentId) {
+    if (!db.assignments.length) return `<div class="empty">No assignments yet.</div>`;
+    const list = [...db.assignments].sort((a,b) => a.due.localeCompare(b.due));
+    return `<div class="stack">${list.map(a => {
+      const grade = db.grades.find(g => g.assignmentId === a.id && g.studentId === studentId);
+      return `<article class="item"><div class="item-top"><div><h3>${esc(a.title)}</h3><div class="muted small">${esc(a.subject)} · Due ${dateLabel(a.due)}</div></div>
+        ${grade ? `<span class="badge published">${Number(grade.score)}/${Number(a.max)}</span>` : `<span class="badge pending">Not graded</span>`}
+      </div><p class="small">${esc(a.description || "No instructions provided.")}</p>
+      ${grade && grade.feedback ? `<p class="small"><strong>Teacher feedback:</strong> ${esc(grade.feedback)}</p>` : ""}
+      </article>`;
+    }).join("")}</div>`;
+  }
+  function announcementList(limit = Infinity) {
+    const rows = [...db.announcements].sort((a,b) => b.date.localeCompare(a.date)).slice(0, limit);
+    return rows.length ? `<div class="stack">${rows.map(n => `<article class="item"><div class="item-top"><h3>${esc(n.title)}</h3><span class="muted small">${dateLabel(n.date)}</span></div><p class="small">${esc(n.body)}</p></article>`).join("")}</div>` : `<div class="empty">No announcements yet.</div>`;
+  }
+  function feedbackList() {
+    const rows = [...db.feedback].sort((a,b) => b.month.localeCompare(a.month)).slice(0, 6);
+    return rows.length ? `<div class="stack">${rows.map(f => `<article class="item"><h3>${esc(studentName(f.studentId))} · ${esc(f.month)}</h3><p class="small"><strong>Strengths:</strong> ${esc(f.strengths)}</p><p class="small"><strong>To improve:</strong> ${esc(f.improve)}</p></article>`).join("")}</div>` : `<div class="empty">No feedback created yet.</div>`;
+  }
+  function whatsAppUrl(phone, message) {
+    const cleanPhone = String(phone).replace(/\D/g, "");
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  }
+
+  function render() {
+    renderNav();
+    const pages = {
+      dashboard: role === "teacher" ? teacherDashboard : studentDashboard,
+      attendance: attendancePage,
+      assignments: assignmentsPage,
+      feedback: feedbackPage,
+      announcements: announcementsPage,
+      students: studentsPage
+    };
+    $("#content").innerHTML = (pages[page] || pages.dashboard)();
+  }
+
+  $("#roleSelect").addEventListener("change", event => {
+    role = event.target.value;
+    page = "dashboard";
+    render();
+  });
+
+  document.addEventListener("click", event => {
+    const navButton = event.target.closest("[data-page]");
+    if (navButton) {
+      setPage(navButton.dataset.page);
+      return;
+    }
+    const del = event.target.closest("[data-delete]");
+    if (del) {
+      const { delete: kind, id: targetId } = del.dataset;
+      if (!confirm("Remove this item?")) return;
+      if (kind === "attendance") db.attendance = db.attendance.filter(x => x.id !== targetId);
+      if (kind === "assignment") {
+        db.assignments = db.assignments.filter(x => x.id !== targetId);
+        db.grades = db.grades.filter(x => x.assignmentId !== targetId);
+      }
+      save(); render(); showToast("Item removed.");
+      return;
+    }
+    if (event.target.id === "addStudentBtn") addStudent();
+  });
+
+  document.addEventListener("submit", event => {
+    event.preventDefault();
+    const form = event.target;
+
+    if (form.id === "assignmentForm") {
+      const max = Number($("#aMax").value);
+      db.assignments.push({
+        id: id("w"), title: $("#aTitle").value.trim(), subject: $("#aSubject").value.trim(),
+        due: $("#aDue").value, description: $("#aDescription").value.trim(), max
+      });
+      save(); render(); showToast("Assignment created.");
+    }
+
+    if (form.id === "gradeForm") {
+      const assignmentId = $("#gAssignment").value;
+      const a = assignment(assignmentId);
+      const score = Number($("#gScore").value);
+      if (!a) return showToast("Create an assignment first.");
+      if (score < 0 || score > Number(a.max)) return showToast(`Score must be between 0 and ${a.max}.`);
+      const studentId = $("#gStudent").value;
+      const existing = db.grades.find(g => g.studentId === studentId && g.assignmentId === assignmentId);
+      if (existing) {
+        existing.score = score;
+        existing.feedback = $("#gFeedback").value.trim();
+      } else {
+        db.grades.push({ id: id("g"), studentId, assignmentId, score, feedback: $("#gFeedback").value.trim() });
+      }
+      save(); render(); showToast("Grade saved.");
+    }
+
+    if (form.id === "feedbackForm") {
+      db.feedback.push({
+        id: id("f"), studentId: $("#fStudent").value, month: $("#fMonth").value,
+        strengths: $("#fStrengths").value.trim(), improve: $("#fImprove").value.trim(), next: $("#fNext").value.trim()
+      });
+      save(); render(); showToast("Feedback published.");
+    }
+
+    if (form.id === "announcementForm") {
+      db.announcements.push({
+        id: id("n"), title: $("#nTitle").value.trim(), body: $("#nBody").value.trim(), date: $("#nDate").value
+      });
+      save(); render(); showToast("Announcement posted.");
+    }
+  });
+
+  document.addEventListener("click", event => {
+    if (event.target.id === "saveAttendance") {
+      const studentId = $("#attendanceStudent").value;
+      const date = $("#attendanceDate").value;
+      const status = $("#attendanceStatus").value;
+      if (!date || !studentId) return showToast("Choose a date and student.");
+      const existing = db.attendance.find(a => a.studentId === studentId && a.date === date);
+      if (existing) existing.status = status;
+      else db.attendance.push({ id: id("a"), studentId, date, status });
+      save(); render(); showToast("Attendance saved.");
+    }
+  });
+
+  function addStudent() {
+    const name = prompt("Student name:");
+    if (!name || !name.trim()) return;
+    const email = prompt("Student email (optional):") || "";
+    const phone = prompt("WhatsApp number with country code, digits only (optional):") || "";
+    db.students.push({ id: id("s"), name: name.trim(), email: email.trim(), phone: phone.replace(/\D/g, "") });
+    save(); render(); showToast("Student added.");
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
